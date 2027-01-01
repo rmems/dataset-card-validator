@@ -8,6 +8,7 @@ schema, YAML block and rendered Markdown facts.
 
 import hashlib
 import html
+import importlib
 import json
 import re
 import sys
@@ -53,16 +54,29 @@ CONFIG_RE = re.compile(
 )
 
 
-def load_upstream():
-    """Import the pinned upstream card_schema copy, never an installed one."""
-    if str(UPSTREAM) not in sys.path:
-        sys.path.insert(0, str(UPSTREAM))
-    import card_schema
+UPSTREAM_MODULE_NAMES = tuple(name.removesuffix(".py") for name in UPSTREAM_MODULES)
 
-    module_path = Path(card_schema.__file__).resolve()
-    if UPSTREAM.resolve() not in module_path.parents:
-        raise AssertionError(f"imported a different card_schema from {module_path}")
-    return card_schema
+
+def load_upstream():
+    """Import the pinned upstream card_schema copy without shared import state."""
+    saved_modules = {
+        name: sys.modules.pop(name, None) for name in UPSTREAM_MODULE_NAMES
+    }
+    saved_path = list(sys.path)
+    try:
+        sys.path.insert(0, str(UPSTREAM))
+        card_schema = importlib.import_module("card_schema")
+        module_path = Path(card_schema.__file__).resolve()
+        if UPSTREAM.resolve() not in module_path.parents:
+            raise AssertionError(f"imported a different card_schema from {module_path}")
+        return card_schema
+    finally:
+        sys.path[:] = saved_path
+        for name in UPSTREAM_MODULE_NAMES:
+            if saved_modules.get(name) is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = saved_modules[name]
 
 
 UPSTREAM_CARD_SCHEMA = load_upstream()
@@ -179,7 +193,9 @@ def _parse_yaml_sequence(tokens, index, indent):
 def parse_yaml_block(text):
     """Parse the restricted block-style YAML emitted by both renderers."""
     tokens = _yaml_tokens(text)
-    if not tokens or tokens[0][0] != 0:
+    if not tokens:
+        return None
+    if tokens[0][0] != 0:
         raise ValueError("expected a top-level YAML mapping")
     value, index = _parse_yaml_mapping(tokens, 0, 0)
     if index != len(tokens):
@@ -202,15 +218,22 @@ def unescape_inline(text):
     return html.unescape("".join(out))
 
 
-def feature_paths(features, prefix=""):
-    """Yield every field path in the order the Markdown table renders it."""
+def feature_rows(features, prefix=""):
+    """Yield (path, rendered type label) in declaration order."""
     for feature in features:
         path = prefix + feature["name"]
-        yield path
+        if "dtype" in feature:
+            yield path, feature["dtype"]
+        elif "struct" in feature:
+            yield path, "struct"
+        else:
+            child = feature["list"]
+            label = f"list of {child}" if isinstance(child, str) else "list of struct"
+            yield path, label
         if "struct" in feature:
-            yield from feature_paths(feature["struct"], path + ".")
+            yield from feature_rows(feature["struct"], path + ".")
         elif isinstance(feature.get("list"), list):
-            yield from feature_paths(feature["list"], path + "[].")
+            yield from feature_rows(feature["list"], path + "[].")
 
 
 def _table_cells(line):
@@ -229,20 +252,24 @@ def _split_tracked(text):
 
 def parse_local_markdown(text):
     """Extract the declaration facts rendered by dataset_card_validator."""
-    if not text.startswith("---\n"):
-        raise ValueError("local Markdown is missing YAML front matter")
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        raise ValueError("local Markdown front matter is not closed")
+    if text.startswith("---\n"):
+        end = text.find("\n---\n", 4)
+        if end == -1:
+            raise ValueError("local Markdown front matter is not closed")
+        front_matter = text[4:end]
+        body = text[end + 5 :]
+    else:
+        front_matter = ""
+        body = text
     facts = {
-        "front_matter": text[4:end],
+        "front_matter": front_matter,
         "note": "",
         "issues": [],
         "fields": {},
         "field_order": [],
         "disclosures": [],
     }
-    lines = text[end + 5 :].splitlines()
+    lines = body.splitlines()
     index = 0
     while index < len(lines) and lines[index] == "":
         index += 1
@@ -408,21 +435,28 @@ def markdown_differences(upstream, local, local_card):
         differences.append(
             f"issues: upstream markdown {upstream['issues']!r} != local {local['issues']!r}"
         )
-    for key in ("config_name", "split"):
-        if upstream[key] != local_card[key]:
+    if upstream["config_name"] is not None:
+        for key in ("config_name", "split"):
+            if upstream[key] != local_card[key]:
+                differences.append(
+                    f"{key}: upstream markdown {upstream[key]!r} != local schema "
+                    f"{local_card[key]!r}"
+                )
+        if upstream["patterns"] != local_card["data_files"]:
             differences.append(
-                f"{key}: upstream markdown {upstream[key]!r} != local schema "
-                f"{local_card[key]!r}"
+                f"data_files: upstream markdown {upstream['patterns']!r} "
+                f"!= local schema {local_card['data_files']!r}"
             )
-    if upstream["patterns"] != local_card["data_files"]:
-        differences.append(
-            f"data_files: upstream markdown {upstream['patterns']!r} != local schema "
-            f"{local_card['data_files']!r}"
-        )
-    expected_paths = list(feature_paths(local_card["features"]))
-    for path in expected_paths:
+    expected_rows = list(feature_rows(local_card["features"]))
+    expected_paths = [path for path, _ in expected_rows]
+    for path, label in expected_rows:
         if path not in local["fields"]:
             differences.append(f"fields.{path}: missing from local Fields table")
+        elif local["fields"][path]["type"] != label:
+            differences.append(
+                f"fields.{path}.type: expected {label!r} "
+                f"!= local {local['fields'][path]['type']!r}"
+            )
     for path in local["field_order"]:
         if path not in expected_paths:
             differences.append(f"fields.{path}: unexpected row in local Fields table")
@@ -510,10 +544,13 @@ def compare_declaration(path, upstream_module):
         upstream_module.body_section(upstream_declaration)
     )
     local_facts = parse_local_markdown(markdown(local_declaration))
-    if local_facts["front_matter"] + "\n" != local_yaml:
-        differences.append(
-            "markdown front matter does not equal the rendered YAML block"
-        )
+    if local_yaml:
+        if local_facts["front_matter"] + "\n" != local_yaml:
+            differences.append(
+                "markdown front matter does not equal the rendered YAML block"
+            )
+    elif local_facts["front_matter"]:
+        differences.append("markdown front matter is present without a YAML block")
     differences.extend(
         f"markdown {difference}"
         for difference in markdown_differences(
@@ -583,6 +620,32 @@ class FactoryCompatibility(unittest.TestCase):
                         failures.append(f"{path.name}: Markdown changed for {order!r}")
         self.assertEqual(failures, [], "\n" + "\n".join(failures))
 
+    def test_disclosure_only_declaration_matches_upstream(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "compat-fixture.json"
+            payload = {
+                "version": 1,
+                "dataset": "compat-fixture",
+                "note": "Disclosure only.",
+                "features": [],
+                "disclosures": [
+                    "Short.",
+                    {"summary": "Long.", "ids": ["x", "y"], "issues": [4]},
+                ],
+            }
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertEqual(compare_declaration(path, UPSTREAM_CARD_SCHEMA), [])
+
+    def test_upstream_loader_leaves_no_shared_import_state(self):
+        self.assertNotIn(str(UPSTREAM), sys.path)
+        leaked = [
+            name
+            for name, module in sys.modules.items()
+            if getattr(module, "__file__", None)
+            and UPSTREAM.resolve() in Path(module.__file__).resolve().parents
+        ]
+        self.assertEqual(leaked, [])
+
     def test_pinned_declarations_covered_in_both_checkers(self):
         failures = []
         for path in sorted(SCHEMAS.glob("*.json")):
@@ -593,7 +656,11 @@ class FactoryCompatibility(unittest.TestCase):
             )
             if errors:
                 failures.append(f"{path.name}: upstream coverage errors {errors!r}")
-            validate(path, INVENTORY)
+            card = validate(path, INVENTORY)
+            if card != declaration:
+                failures.append(
+                    f"{path.name}: local normalized schema differs from upstream"
+                )
         self.assertEqual(failures, [], "\n" + "\n".join(failures))
 
 

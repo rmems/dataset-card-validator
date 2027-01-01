@@ -12,7 +12,7 @@ With uv 0.13.1 and a local Python, run from the repository root in PowerShell.
 ```powershell
 uv venv --offline .venv
 uv build --offline --wheel
-uv pip install --offline --no-deps dist/dataset_card_validator-0.1.0-py3-none-any.whl
+uv pip install --offline --no-deps --python .venv dist/dataset_card_validator-0.1.0-py3-none-any.whl
 .venv/Scripts/dataset-card-validator examples/night-shift.json examples/inventory.txt
 .venv/Scripts/dataset-card-validator examples/night-shift.json examples/inventory.txt --format yaml
 .venv/Scripts/dataset-card-validator examples/night-shift.json examples/inventory.txt --format markdown
@@ -32,7 +32,8 @@ of all 35 card schema declarations and the renderer pinned from
 [rmems/synthetic-factory](https://github.com/rmems/synthetic-factory/tree/94f7a20a1a437fe615a89a53b3aed39b3e8902cc/config/card-schemas)
 at revision `94f7a20a1a437fe615a89a53b3aed39b3e8902cc`. The copies live
 under `tests/fixtures/factory/` (`card-schemas/` and `pipelines/`);
-`SOURCE.json` records the size and SHA-256 of every pinned file. Factory
+`SOURCE.json` records the size and SHA-256 of every pinned file, and
+`.gitattributes` keeps those fixture bytes at LF on Windows checkouts. Factory
 files are never modified, the check needs no network access, and fixture
 contents are not part of the built wheel.
 
@@ -55,12 +56,13 @@ verification command builds the wheel, installs it into `.venv` and runs
 every check, including the pinned Factory comparison:
 
 ```bash
-uv venv --offline .venv && uv build --offline --wheel && uv pip install --offline --no-deps dist/dataset_card_validator-0.1.0-py3-none-any.whl && .venv/bin/python -I -m unittest discover -s tests -v
+uv venv --offline .venv && uv build --offline --wheel && uv pip install --offline --no-deps --python .venv dist/dataset_card_validator-0.1.0-py3-none-any.whl && .venv/bin/python -I -m unittest discover -s tests -v
 ```
 
-On Windows PowerShell run the same steps with `.venv/Scripts/python` and
-`;` in place of `&&`, or run the quick-start commands one per line. To run
-only the compatibility checks after installing, use
+On Windows PowerShell 7 run the same `&&` command with
+`.venv/Scripts/python` in place of `.venv/bin/python`; in Windows
+PowerShell 5.1 run the quick-start commands one per line and stop on the first
+non-zero exit. To run only the compatibility checks after installing, use
 `.venv/bin/python -I -m unittest discover -s tests -p 'test_factory_compat.py' -v`.
 
 ## Declaration and inventory rules
