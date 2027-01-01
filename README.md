@@ -30,7 +30,10 @@ The checker reads only these two inputs and never opens shards or publishes
 anything. A missing file means a declared pattern matched no inventory line.
 Each path must match exactly one pattern to avoid loading a shard twice.
 Globs must explicitly request dot-prefixed components and double-underscore
-directories, following the Datasets resolver's component counts. Matching is case-sensitive. Use
+directories, following the Datasets resolver's component counts.
+Name `README.md`, `config.json`, `dataset_info.json`, `dataset_infos.json`,
+`dummy_data.zip` and `dataset_dict.json` explicitly in the final segment.
+Matching is case-sensitive. Use
 `*` or `?` inside a segment and `**` for zero or more whole segments.
 
 The default check is silent on success. Rendering writes UTF-8 to stdout.
@@ -53,7 +56,8 @@ print(markdown(card))
 input. File access errors propagate as `OSError`. Supply a JSON file named
 `<dataset>.json` with integer version 1, matching dataset and a nonempty note.
 Factory v1 declares one split per config. Use lowercase ASCII letters and
-digits for splits so both Factory and Datasets accept the name. Feature
+digits for splits so both Factory and Datasets accept the name.
+Datasets reserves `all` for the union of all splits. Feature
 nesting is limited to 64 levels including the top-level fields. The defaults are `train`, config
 `default`, and pattern `data/raw/batch-*.jsonl`. Fields take one of `dtype`,
 `struct` or `list`. Scalar types are string, bool, int32, int64, float32,

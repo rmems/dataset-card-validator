@@ -130,9 +130,22 @@ def _patterns(raw):
     return raw
 
 
+# huggingface/datasets at 5ab545f9, data_files.py FILES_TO_IGNORE
+EXPLICIT_BASENAMES = {
+    "README.md",
+    "config.json",
+    "dataset_info.json",
+    "dataset_infos.json",
+    "dummy_data.zip",
+    "dataset_dict.json",
+}
+
+
 def _visibility(path):
     # Datasets compares the counts requested by the glob with the matched path.
     return (
+        # These names require a literal basename even under wildcard directories.
+        path.name if path.name in EXPLICIT_BASENAMES else None,
         sum(part.startswith(".") for part in path.parts),
         sum(part.startswith("__") for part in path.parent.parts),
     )
@@ -217,6 +230,8 @@ def validate(path: str | Path, inventory: Iterable[str]) -> dict:
             for i, v in _array(raw.get("disclosures", []), "$.disclosures")
         ],
     }
+    if card["split"] == "all":
+        raise CardError("$.split: 'all' is reserved for the union of all splits")
     if card["features"]:
         _coverage(card["data_files"], inventory)
     return card

@@ -170,6 +170,34 @@ class Cards(unittest.TestCase):
                 self.files = value
                 self.check()
 
+    def test_recursive_glob(self):
+        self.files.extend(
+            ["data/raw/sub/batch-b.jsonl", "data/raw/sub/deep/batch-c.jsonl"]
+        )
+        self.check(data_files="data/raw/**/batch-?.jsonl")
+
+    def test_explicit_basenames(self):
+        for name in (
+            "README.md",
+            "config.json",
+            "dataset_info.json",
+            "dataset_infos.json",
+            "dummy_data.zip",
+            "dataset_dict.json",
+        ):
+            with self.subTest(name=name):
+                self.files = ["data/raw/sub/" + name]
+                with self.assertRaisesRegex(CardError, "no pattern covers"):
+                    self.check(data_files="data/raw/**/*")
+                self.check(data_files="data/raw/**/" + name)
+        self.files = ["data/raw/config.json", "data/raw/Config.json"]
+        self.check(data_files=["data/raw/*.json", "data/raw/config.json"])
+
+    def test_reserved_split(self):
+        with self.assertRaisesRegex(CardError, r"\$\.split: 'all' is reserved"):
+            self.check(split="all")
+        self.check(split="all2", config_name="all")
+
     def test_hidden_files(self):
         for suffix in [".archive/batch.jsonl", ".batch.jsonl", "__temp/a.jsonl"]:
             self.files = ["data/raw/" + suffix]
