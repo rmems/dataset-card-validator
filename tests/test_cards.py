@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sysconfig
 import tempfile
@@ -74,6 +75,9 @@ class Cards(unittest.TestCase):
             ("config_name", "bad name"),
             ("split", ["train"]),
             ("split", "dev/test"),
+            ("split", "dev-test"),
+            ("note", "\ud800"),
+            ("disclosures", [{"summary": "ok", "ids": ["\udfff"]}]),
             ("issues", [False]),
             ("disclosures", [{"summary": "ok", "ids": [" "]}]),
             ("note", " "),
@@ -131,15 +135,81 @@ class Cards(unittest.TestCase):
             self.check(data_files=["data/raw/*.jsonl", "data/raw/missing.jsonl"])
         self.assertIn("inventory[1]", str(error.exception))
         self.assertIn("$.data_files[1]", str(error.exception))
+        with self.assertRaisesRegex(CardError, "multiple patterns"):
+            self.check(data_files=["data/raw/**/batch-?.jsonl", "data/raw/*.jsonl"])
         card = self.check(
             config_name="on",
             split="no",
-            data_files=["data/raw/**/batch-?.jsonl", "data/raw/*.jsonl"],
+            data_files=["data/raw/sub/batch-?.jsonl", "data/raw/*.jsonl"],
         )
         yaml = metadata_yaml(card)
         self.assertIn('dataset_info:\n  - config_name: "on"', yaml)
         self.assertIn('split: "no"', yaml)
-        self.assertIn('path: ["data/raw/**/batch-?.jsonl", "data/raw/*.jsonl"]', yaml)
+        self.assertIn('path: ["data/raw/sub/batch-?.jsonl", "data/raw/*.jsonl"]', yaml)
         self.files = []
         with self.assertRaisesRegex(CardError, "no file matches"):
             self.check()
+
+    def test_inventory_paths(self):
+        for name in [
+            r"data/raw/batch-\a.jsonl",
+            "data/raw/batch-\0.jsonl",
+            "../outside",
+            "/data/raw/file",
+            "data/raw/../file",
+            "data/raw//file",
+        ]:
+            with (
+                self.subTest(name=name),
+                self.assertRaisesRegex(CardError, r"inventory\[0\]: expected"),
+            ):
+                self.files = [name]
+                self.check()
+        for value in [None, 1, "data/raw/a"]:
+            with self.assertRaisesRegex(CardError, "iterable of paths"):
+                self.files = value
+                self.check()
+
+    def test_hidden_files(self):
+        for suffix in [".archive/batch.jsonl", ".batch.jsonl", "__temp/a.jsonl"]:
+            self.files = ["data/raw/" + suffix]
+            with self.assertRaisesRegex(CardError, "no pattern covers"):
+                self.check(data_files="data/raw/**/*.jsonl")
+            self.check(data_files=self.files)
+        self.files = ["data/raw/.archive/batch.jsonl"]
+        self.check(data_files="data/raw/.*/batch.jsonl")
+
+    def test_nested_limit(self):
+        fields = self.base["features"]
+        for _ in range(63):
+            fields = [{"name": "x", "struct": fields}]
+        self.assertIn("tags", markdown(self.check(features=fields)))
+        with self.assertRaisesRegex(CardError, "nesting exceeds"):
+            self.check(features=[{"name": "x", "list": fields}])
+        result = self.cli(self.path, FILES, "--format", "markdown")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"$.features", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_literal_annotations(self):
+        card = self.check(
+            note="1. Heading",
+            disclosures=[{"summary": "---", "ids": ["_sample_", "a|b"]}],
+        )
+        output = markdown(card)
+        self.assertIn(r"1\. Heading", output)
+        self.assertIn(r"- \-\-\-", output)
+        self.assertIn(r"IDs: \_sample\_, a&#124;b", output)
+
+    def test_closed_reader(self):
+        read_fd, write_fd = os.pipe()
+        os.close(read_fd)
+        with os.fdopen(write_fd, "wb") as writer:
+            result = subprocess.run(
+                [str(CLI), CARD, FILES, "--format", "markdown"],
+                stdout=writer,
+                stderr=subprocess.PIPE,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)

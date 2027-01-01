@@ -1,6 +1,7 @@
 """Render normalized declarations in declaration order."""
 
 import json
+import re
 from html import escape
 
 
@@ -44,7 +45,11 @@ def metadata_yaml(card: dict) -> str:
 
 
 def _inline(value):
-    return escape(" ".join(value.splitlines()), quote=False).replace("|", "&#124;")
+    text = escape(" ".join(value.splitlines()), quote=False)
+    # Keep annotations literal even at the start of a paragraph or list item.
+    text = re.sub(r"([\\`*_{}\[\]#~!+=-])", r"\\\1", text)
+    text = text.replace("|", "&#124;")
+    return re.sub(r"^(\d+)([.)])", r"\1\\\2", text)
 
 
 def _rows(fields, prefix=""):

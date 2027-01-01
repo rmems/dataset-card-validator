@@ -1,6 +1,7 @@
 """Check a local card declaration and optionally render it to stdout."""
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +23,14 @@ def main() -> int:
         card = validate(args.declaration, files)
         if args.format != "check":
             render = markdown if args.format == "markdown" else metadata_yaml
-            sys.stdout.buffer.write(render(card).encode("utf-8"))
+            try:
+                sys.stdout.buffer.write(render(card).encode("utf-8"))
+                sys.stdout.buffer.flush()
+            except OSError:
+                # Prevent a second failed flush at interpreter shutdown (exit 120).
+                with open(os.devnull, "wb") as sink:
+                    os.dup2(sink.fileno(), sys.stdout.fileno())
+                raise
     except CardError as exc:
         print(f"{args.declaration}: {exc}", file=sys.stderr)
         return 1

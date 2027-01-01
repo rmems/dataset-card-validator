@@ -41,6 +41,8 @@ def _array(value, path):
 def _text(value, path):
     if not isinstance(value, str) or not value.strip():
         raise CardError(f"{path}: expected non-empty text")
+    if re.search(r"[\ud800-\udfff]", value):
+        raise CardError(f"{path}: unpaired Unicode surrogate")
     return value.strip()
 
 
@@ -50,7 +52,9 @@ def _token(value, path, pattern=r"[a-z0-9][a-z0-9-]*"):
     return value
 
 
-def _features(items, path):
+def _features(items, path, depth=1):
+    if depth > 64:
+        raise CardError(f"{path}: feature nesting exceeds 64 levels")
     seen = set()
     result = []
     for i, field in _array(items, path):
@@ -71,7 +75,7 @@ def _features(items, path):
             if not isinstance(value, str) or value not in DTYPES:
                 raise CardError(f"{at}.{kind} ({name}): unsupported type {value!r}")
         else:
-            value = _features(value, f"{at}.{kind}")
+            value = _features(value, f"{at}.{kind}", depth + 1)
             if not value:
                 raise CardError(f"{at}.{kind}: expected at least one field")
         node = {"name": name, kind: value}
@@ -126,14 +130,28 @@ def _patterns(raw):
     return raw
 
 
+def _visibility(path):
+    # Datasets compares the counts requested by the glob with the matched path.
+    return (
+        sum(part.startswith(".") for part in path.parts),
+        sum(part.startswith("__") for part in path.parent.parts),
+    )
+
+
 def _coverage(patterns, inventory):
     if isinstance(inventory, (str, bytes)):
         raise CardError("inventory: expected an iterable of paths")
+    try:
+        paths = iter(inventory)
+    except TypeError as exc:
+        raise CardError("inventory: expected an iterable of paths") from exc
+    visibility = {p: _visibility(PurePosixPath(p)) for p in patterns}
     matched = set()
     errors = []
-    for i, name in enumerate(inventory):
+    for i, name in enumerate(paths):
         if (
             not isinstance(name, str)
+            or "\0" in name
             or not name.startswith("data/raw/")
             or "\\" in name
             or any(p in ("", ".", "..") for p in name.split("/"))
@@ -142,7 +160,14 @@ def _coverage(patterns, inventory):
                 f"inventory[{i}]: expected a data/raw/ file path, got {name!r}"
             )
         path = PurePosixPath(name)
-        hits = {p for p in patterns if path.full_match(p, case_sensitive=True)}
+        counts = _visibility(path)
+        hits = [
+            p
+            for p in patterns
+            if visibility[p] == counts and path.full_match(p, case_sensitive=True)
+        ]
+        if len(hits) > 1:
+            errors.append(f"inventory[{i}]: multiple patterns cover {name!r}: {hits!r}")
         if not hits:
             errors.append(f"inventory[{i}]: no pattern covers {name!r}")
         matched.update(hits)
@@ -184,7 +209,7 @@ def validate(path: str | Path, inventory: Iterable[str]) -> dict:
         "note": _text(raw.get("note"), "$.note"),
         "issues": _issues(raw.get("issues", []), "$.issues"),
         "config_name": _token(raw.get("config_name", "default"), "$.config_name"),
-        "split": _token(raw.get("split", "train"), "$.split"),
+        "split": _token(raw.get("split", "train"), "$.split", r"[a-z0-9]+"),
         "data_files": _patterns(raw.get("data_files", "data/raw/batch-*.jsonl")),
         "features": _features(raw.get("features", []), "$.features"),
         "disclosures": [
