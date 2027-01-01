@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "dataset": "tutor-dialogues-drift",
+  "issues": [
+    12
+  ],
+  "note": "The viewer schema is declared by hand because messages and provenance can change shape between batches.",
+  "config_name": "default",
+  "split": "train",
+  "data_files": [
+    "data/raw/train-*.jsonl",
+    "data/raw/archive-*.jsonl"
+  ],
+  "features": [
+    {
+      "name": "id",
+      "dtype": "string"
+    },
+    {
+      "name": "prompt",
+      "dtype": "string"
+    },
+    {
+      "name": "messages",
+      "list": [
+        {
+          "name": "role",
+          "dtype": "string"
+        },
+        {
+          "name": "content",
+          "dtype": "string"
+        }
+      ]
+    },
+    {
+      "name": "provenance",
+      "dtype": "string"
+    },
+    {
+      "name": "language",
+      "dtype": "string"
+    },
+    {
+      "name": "rubric",
+      "dtype": "string",
+      "optional": true,
+      "note": "declared but not present in any release file"
+    }
+  ],
+  "disclosures": [
+    "Original local examples for the two-shard drift fixture; no real student data is included."
+  ]
+}

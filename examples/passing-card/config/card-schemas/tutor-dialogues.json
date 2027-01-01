@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "dataset": "tutor-dialogues",
+  "issues": [
+    12
+  ],
+  "note": "The viewer schema is declared by hand because raw message and provenance keys vary between batches.",
+  "config_name": "default",
+  "split": "train",
+  "data_files": [
+    "data/raw/train-*.jsonl"
+  ],
+  "features": [
+    {
+      "name": "id",
+      "dtype": "string"
+    },
+    {
+      "name": "prompt",
+      "dtype": "string"
+    },
+    {
+      "name": "messages",
+      "list": [
+        {
+          "name": "role",
+          "dtype": "string"
+        },
+        {
+          "name": "content",
+          "dtype": "string"
+        }
+      ]
+    },
+    {
+      "name": "provenance",
+      "dtype": "json",
+      "note": "key-bag: source and license on every record; seed on some"
+    },
+    {
+      "name": "tags",
+      "list": "string",
+      "optional": true,
+      "note": "present on 1 of 2 records"
+    }
+  ],
+  "disclosures": [
+    "One record is a tutorial transcript published with its original student-facing wording."
+  ]
+}

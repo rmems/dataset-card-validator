@@ -1,0 +1,34 @@
+{
+  "dataset": "tutor-dialogues-drift",
+  "files": [
+    {
+      "fields": {
+        "id": "string",
+        "language": "string",
+        "messages": "list<struct>",
+        "messages[]": "struct",
+        "messages[].content": "string",
+        "messages[].role": "string",
+        "prompt": "string",
+        "provenance": "string"
+      },
+      "path": "data/raw/train-r01.jsonl",
+      "records": 1,
+      "split": "train"
+    },
+    {
+      "fields": {
+        "id": "string",
+        "language": "string",
+        "messages": "string",
+        "prompt": "string",
+        "provenance": "string",
+        "source_id": "string"
+      },
+      "path": "data/raw/train-r02.jsonl",
+      "records": 1,
+      "split": "validation"
+    }
+  ],
+  "version": 1
+}
