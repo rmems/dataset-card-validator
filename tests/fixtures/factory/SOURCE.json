@@ -1,0 +1,179 @@
+{
+  "files": {
+    "card-schemas/api-contract-migration-trajectories.json": {
+      "bytes": 3782,
+      "sha256": "4cc2b1b0120a29314558b0421c8b2313d01f50145dd389155355d5e9afb70717"
+    },
+    "card-schemas/authz-regression-trajectories.json": {
+      "bytes": 6636,
+      "sha256": "ef04aa860127bac8ba8bb557adc7e67fad35b463832aeac613129cfb27a39916"
+    },
+    "card-schemas/browser-tool-use-trajectories.json": {
+      "bytes": 4126,
+      "sha256": "91024319dc8a4061f73035ec9dfed004386d3329bbda0ad9b903bb71d934cbb7"
+    },
+    "card-schemas/cache-stampede-trajectories.json": {
+      "bytes": 6489,
+      "sha256": "82799968ed01663bb9481e7eabd9a3a1b460ebdcec9677cfdb1132f9162c6813"
+    },
+    "card-schemas/cascading-error-recovery-trajectories.json": {
+      "bytes": 5657,
+      "sha256": "db93c7cd2591b0d927b7909e4b2a06fe70f4e0de0bb4eac3cded1fd593c42c88"
+    },
+    "card-schemas/csv-excel-ingest-trajectories.json": {
+      "bytes": 4452,
+      "sha256": "1407770325e88f223b85b2ef98603c064c4dc9c9ee417f2be44e0dd4ee9fa60a"
+    },
+    "card-schemas/data-pipeline-repair-trajectories.json": {
+      "bytes": 5050,
+      "sha256": "fa3e120082ec25357a7bdad1ec5dba5350861799d1f63a3a6e09d1344c81dca2"
+    },
+    "card-schemas/db-migration-repair-trajectories.json": {
+      "bytes": 4010,
+      "sha256": "31bb44bb23ca22a20cc3772051cfa573e392922445ae22b285f6a22c6b00bc60"
+    },
+    "card-schemas/docker-build-cache-trajectories.json": {
+      "bytes": 6891,
+      "sha256": "c339b201854358593d7e054d58465dbfe7ce7444c5fd1c087c0bef7d73791234"
+    },
+    "card-schemas/email-webhook-retry-trajectories.json": {
+      "bytes": 4567,
+      "sha256": "850b186cf8f71f2586c748f7745f5157f45fadc6e17e51f086b6748026874f9f"
+    },
+    "card-schemas/eval-harness-trajectories.json": {
+      "bytes": 4618,
+      "sha256": "1ae15eb2f72a38c8bb78c0a66aeb07ddfeabe290b0fed0968e2c1082c4400827"
+    },
+    "card-schemas/feature-flag-debug-trajectories.json": {
+      "bytes": 3128,
+      "sha256": "cdb3b641c7077bbc92463027246d5413628237e8b9572026b4dc42930e5aa294"
+    },
+    "card-schemas/flaky-test-quarantine-trajectories.json": {
+      "bytes": 5540,
+      "sha256": "4653d1ea8711ec4e05f84e8afcd6d7071f73ebf2fb8759d4aeb379a0a3993dca"
+    },
+    "card-schemas/git-ops-recovery-trajectories.json": {
+      "bytes": 5050,
+      "sha256": "d2f2ee5ac423c9892bc68dcd3af6734690486536d392b4a0d2f8a1d4b29f91a4"
+    },
+    "card-schemas/graphql-nplusone-trajectories.json": {
+      "bytes": 2974,
+      "sha256": "79e36d538d1ca7ca75c9f271ebb354f24f540274c1e7ce8d93735e92fdc4b5d9"
+    },
+    "card-schemas/incident-response-oncall-trajectories.json": {
+      "bytes": 8479,
+      "sha256": "edd30575faca296d9ba0e9e7301f961622826aca9f497649dc7f977256260fc8"
+    },
+    "card-schemas/infra-as-code-trajectories.json": {
+      "bytes": 5404,
+      "sha256": "8aff1ae607261ec6c74cddeef5ef41a7bfedbd76bae644c1aad6a8e75ed79eff"
+    },
+    "card-schemas/k8s-crashloop-trajectories.json": {
+      "bytes": 6422,
+      "sha256": "3429858da6a60b08294a8a02ca516dc80dcd3e9da363cf808a672b33b27d0ca3"
+    },
+    "card-schemas/log-redaction-trajectories.json": {
+      "bytes": 5356,
+      "sha256": "89c5a2885c932a843ac9f832908b160eff19042a6e6d5aeaf0c89a9f750ffdbe"
+    },
+    "card-schemas/long-horizon-coding-trajectories.json": {
+      "bytes": 2464,
+      "sha256": "6ac474c609f41e716e11b2e447021c2de0bdeadf0545764b633d159f9e858ffd"
+    },
+    "card-schemas/multi-agent-coordination-transcripts.json": {
+      "bytes": 4844,
+      "sha256": "3217e0a9dc7b2a019df11a4e19ed22f149905af68f76b1c641423b2d87d2a10c"
+    },
+    "card-schemas/observability-debug-trajectories.json": {
+      "bytes": 6127,
+      "sha256": "cacad3dfc7c5703a4e7bacf5dd33b0c46aa141b00ab8fea3326682ccdd70d324"
+    },
+    "card-schemas/payment-idempotency-trajectories.json": {
+      "bytes": 5226,
+      "sha256": "eb0ec7b400135791efdbdd308ea62eb1108107b32e5e5d496a04eebec0c61962"
+    },
+    "card-schemas/proto-breaking-change-trajectories.json": {
+      "bytes": 3450,
+      "sha256": "14ff49d8407a048291862ccf0a44e5ca786947c1791f090bd59be6a996390863"
+    },
+    "card-schemas/queue-backpressure-trajectories.json": {
+      "bytes": 5702,
+      "sha256": "4afe160ce9c8dd310a597282c28b9faf8b62e16e00073085080a980642517d10"
+    },
+    "card-schemas/rag-retrieval-debug-trajectories.json": {
+      "bytes": 6889,
+      "sha256": "d02befffff606c141571584494e71e4928aa312f739ad281ca2658e8cb4e636b"
+    },
+    "card-schemas/rate-limit-backoff-trajectories.json": {
+      "bytes": 5474,
+      "sha256": "cba9adccca9ae1087b481d4c3aeaf8a238256a323dd654a1141a699f92d77987"
+    },
+    "card-schemas/safety-calibration-cases.json": {
+      "bytes": 5609,
+      "sha256": "270e0e60dff420a00d68e9212d7f550b529739676aae12279e37d4a6e59a828f"
+    },
+    "card-schemas/sandbox-refusal-trajectories.json": {
+      "bytes": 4983,
+      "sha256": "d993dbfa079c9261afee54396172d85f0463ecd01ec7d0b1ca7c0d62aaed513c"
+    },
+    "card-schemas/search-index-rebuild-trajectories.json": {
+      "bytes": 5092,
+      "sha256": "2a285327e3fcddab7845426d4234f1954654c5c9adb3069129c7c74a9c2e5dee"
+    },
+    "card-schemas/secret-scan-remediation-trajectories.json": {
+      "bytes": 3356,
+      "sha256": "20a724b0bae60854ef5354a644bffdd4a9f91795a55b15775b5bc76b84604cc2"
+    },
+    "card-schemas/sparse-reward-long-tasks.json": {
+      "bytes": 4155,
+      "sha256": "4a2618d0faa47ac6fbbeb6d4d8e6afa4421aa5b07a5ff90702707e0f4c49d843"
+    },
+    "card-schemas/ssl-cert-rotation-trajectories.json": {
+      "bytes": 4262,
+      "sha256": "5be24f382924bdb29336182211718842c0e644d26fe160c4f787176e79dcacfd"
+    },
+    "card-schemas/tool-use-preference-pairs.json": {
+      "bytes": 6808,
+      "sha256": "8b2a62e7d56cc134b79efc256f06e497f0d4f714bb1127778d09f1d7149ad45e"
+    },
+    "card-schemas/websocket-reconnect-trajectories.json": {
+      "bytes": 3717,
+      "sha256": "3b031bd6219f7bdffd95da2bfa3f6f06a57e3ecff68b8fa5c84003fa780aa2bc"
+    },
+    "pipelines/card_schema.py": {
+      "bytes": 7950,
+      "sha256": "252203986d031de8e65e85ca89b8f06fb685d327d38eb1ed0f9a9f184a6b634e"
+    },
+    "pipelines/card_schema_core.py": {
+      "bytes": 1220,
+      "sha256": "9c05984eaa0b91300e4a4ca725c3db5478deaff2a08a804676724f892a477060"
+    },
+    "pipelines/card_schema_coverage.py": {
+      "bytes": 3708,
+      "sha256": "974fe317b68679f0fb0447a668f74fdf7f81dc38f81c2dca0aef23a771329949"
+    },
+    "pipelines/card_schema_render.py": {
+      "bytes": 6481,
+      "sha256": "d98518a1c421d0719a1501d2434388f237eda825b053e914c04d822e06f19ce8"
+    },
+    "pipelines/card_schema_validate.py": {
+      "bytes": 10700,
+      "sha256": "d77d85f40a2ec15367afb2e1badd1160864bbad633f3a8b3889a5e7ca874e531"
+    },
+    "pipelines/card_schema_yaml.py": {
+      "bytes": 5641,
+      "sha256": "7b9ca5095962369561ad78a9dab596b59af0da8b7d850d2fe058168e872cf39f"
+    }
+  },
+  "repository": "https://github.com/rmems/synthetic-factory",
+  "revision": "94f7a20a1a437fe615a89a53b3aed39b3e8902cc",
+  "source_paths": [
+    "config/card-schemas/*.json",
+    "pipelines/card_schema.py",
+    "pipelines/card_schema_core.py",
+    "pipelines/card_schema_coverage.py",
+    "pipelines/card_schema_render.py",
+    "pipelines/card_schema_validate.py",
+    "pipelines/card_schema_yaml.py"
+  ]
+}

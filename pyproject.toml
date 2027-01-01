@@ -11,3 +11,6 @@ readme = "README.md"
 
 [project.scripts]
 dataset-card-validator = "dataset_card_validator.cli:main"
+
+[tool.ruff]
+extend-exclude = ["tests/fixtures"]
