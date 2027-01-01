@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "dataset": "night-shift",
+  "note": "Fictional observatory handoffs include a pointing correction only when a speaker requests one.",
+  "features": [
+    {"name": "session", "dtype": "string"},
+    {"name": "turns", "list": [
+      {"name": "speaker", "dtype": "string"},
+      {"name": "message", "dtype": "string"},
+      {"name": "correction", "optional": true, "note": "Offsets in arcseconds.", "struct": [
+        {"name": "east", "dtype": "float64"},
+        {"name": "north", "dtype": "float64"}
+      ]}
+    ]}
+  ],
+  "disclosures": ["All exchanges are invented for this example."]
+}

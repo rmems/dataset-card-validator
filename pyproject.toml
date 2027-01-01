@@ -1,0 +1,13 @@
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "dataset-card-validator"
+version = "0.1.0"
+requires-python = ">=3.13"
+description = "Offline validation and rendering of Factory dataset declarations"
+readme = "README.md"
+
+[project.scripts]
+dataset-card-validator = "dataset_card_validator.cli:main"
