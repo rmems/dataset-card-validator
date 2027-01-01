@@ -241,3 +241,202 @@ class Cards(unittest.TestCase):
             )
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_multi_split_paths(self):
+        self.files = [
+            "datasets/pilot/train.jsonl",
+            "datasets/pilot/validation.jsonl",
+        ]
+        card = self.check(
+            profile="portable",
+            config_name="pilot",
+            issues=[8],
+            issues_url="https://github.com/rmems/synthetic-tutor/issues",
+            splits={
+                "train": "datasets/pilot/train.jsonl",
+                "validation": "datasets/pilot/validation.jsonl",
+            },
+        )
+        yaml = metadata_yaml(card)
+        self.assertIn(
+            "data_files:\n"
+            '      - split: "train"\n'
+            '        path: "datasets/pilot/train.jsonl"\n'
+            '      - split: "validation"\n'
+            '        path: "datasets/pilot/validation.jsonl"\n',
+            yaml,
+        )
+        self.assertIn('dataset_info:\n  - config_name: "pilot"', yaml)
+        self.assertIn(
+            "Tracking issues: [#8](https://github.com/rmems/synthetic-tutor/issues/8)",
+            markdown(card),
+        )
+
+    def test_factory_issue_links(self):
+        card = self.check(issues=[4], disclosures=[{"summary": "ok", "issues": [9]}])
+        output = markdown(card)
+        self.assertIn(
+            "[#4](https://github.com/rmems/synthetic-factory/issues/4)", output
+        )
+        self.assertIn(
+            "[#9](https://github.com/rmems/synthetic-factory/issues/9)", output
+        )
+
+    def test_issue_links(self):
+        for good in [
+            "https://github.com/rmems/synthetic-tutor/issues",
+            "https://example.invalid:8443/tracker/issues",
+            "https://example.invalid/a%20b/issues",
+        ]:
+            with self.subTest(good=good):
+                self.assertEqual(self.check(issues_url=good)["issues_url"], good)
+        for bad in [
+            "http://example.invalid/issues",
+            "https://example.invalid/issues/",
+            "https://example.invalid/issues?x=1",
+            "https://example.invalid/issues#frag",
+            "https://",
+            "javascript:alert(1)",
+            None,
+            4,
+            "",
+        ]:
+            with self.subTest(bad=bad), self.assertRaises(CardError) as error:
+                self.check(issues_url=bad)
+            self.assertIn("$.issues_url", str(error.exception))
+
+    def test_portable_paths(self):
+        with self.assertRaisesRegex(CardError, "data/raw/"):
+            self.check(data_files="exports/train.jsonl")
+        self.files = ["exports/train.jsonl"]
+        with self.assertRaisesRegex(CardError, r"inventory\[0\]: expected"):
+            self.check()
+        card = self.check(profile="portable", data_files="exports/train.jsonl")
+        self.assertIn('path: "exports/train.jsonl"', metadata_yaml(card))
+        for bad in [
+            "/exports/train.jsonl",
+            "../exports/train.jsonl",
+            "exports/../train.jsonl",
+            "exports//train.jsonl",
+            "exports/./train.jsonl",
+            r"exports\train.jsonl",
+            "exports/train.jsonl/",
+            "exports/[ab].jsonl",
+            "exports/a**.jsonl",
+        ]:
+            with self.subTest(bad=bad), self.assertRaisesRegex(CardError, "data_files"):
+                self.check(profile="portable", data_files=bad)
+        with self.assertRaisesRegex(CardError, "data_files"):
+            self.check(profile="portable")
+        for bad in [
+            "/exports/train.jsonl",
+            "../exports/train.jsonl",
+            "exports/../train.jsonl",
+            "exports//train.jsonl",
+            "exports/./train.jsonl",
+            r"exports\train.jsonl",
+        ]:
+            with self.subTest(bad=bad):
+                self.files = [bad]
+                with self.assertRaisesRegex(CardError, r"inventory\[0\]: expected"):
+                    self.check(profile="portable", data_files="exports/*.jsonl")
+
+    def test_split_rules(self):
+        self.files = [
+            "datasets/pilot/train.jsonl",
+            "datasets/pilot/validation.jsonl",
+        ]
+        with self.assertRaisesRegex(CardError, r"\$\.splits"):
+            self.check(
+                profile="portable",
+                splits={"train": "datasets/pilot/train.jsonl"},
+                data_files="datasets/pilot/validation.jsonl",
+            )
+        with self.assertRaisesRegex(CardError, r"\$\.splits: expected"):
+            self.check(profile="portable", splits={})
+        for name in ["all", "Validation", "valid ation"]:
+            with self.subTest(name=name), self.assertRaises(CardError) as error:
+                self.check(
+                    profile="portable",
+                    splits={name: "datasets/pilot/train.jsonl"},
+                )
+            self.assertIn(f"$.splits.{name}", str(error.exception))
+        with self.assertRaisesRegex(CardError, "duplicate pattern"):
+            self.check(
+                profile="portable",
+                splits={
+                    "train": "datasets/pilot/*.jsonl",
+                    "validation": "datasets/pilot/*.jsonl",
+                },
+            )
+        with self.assertRaisesRegex(CardError, "multiple splits cover"):
+            self.check(
+                profile="portable",
+                splits={
+                    "train": "datasets/pilot/train.jsonl",
+                    "validation": "datasets/pilot/*.jsonl",
+                },
+            )
+
+    def test_new_shard_not_omitted(self):
+        self.files = [
+            "datasets/pilot/train.jsonl",
+            "datasets/pilot/validation.jsonl",
+            "datasets/pilot/test.jsonl",
+        ]
+        with self.assertRaisesRegex(CardError, "no pattern covers"):
+            self.check(
+                profile="portable",
+                splits={
+                    "train": "datasets/pilot/train.jsonl",
+                    "validation": "datasets/pilot/validation.jsonl",
+                },
+            )
+        self.files = ["datasets/pilot/train.jsonl"]
+        with self.assertRaisesRegex(CardError, "no file matches"):
+            self.check(
+                profile="portable",
+                splits={
+                    "train": "datasets/pilot/train.jsonl",
+                    "validation": "datasets/pilot/validation.jsonl",
+                },
+            )
+        self.files = [
+            "datasets/pilot/train-01.jsonl",
+            "datasets/pilot/train-02.jsonl",
+        ]
+        self.check(
+            profile="portable",
+            splits={"train": "datasets/pilot/train-*.jsonl"},
+        )
+        self.files.append("datasets/pilot/extra-03.jsonl")
+        with self.assertRaisesRegex(CardError, "no pattern covers"):
+            self.check(
+                profile="portable",
+                splits={"train": "datasets/pilot/train-*.jsonl"},
+            )
+
+    def test_profiles(self):
+        with self.assertRaisesRegex(CardError, r"\$\.profile"):
+            self.check(profile="custom")
+        card = self.check(splits={"train": "data/raw/batch-*.jsonl"})
+        self.assertIn('split: "train"', metadata_yaml(card))
+        with self.assertRaisesRegex(CardError, "duplicate pattern"):
+            self.check(
+                splits={"train": ["data/raw/batch-*.jsonl", "data/raw/batch-*.jsonl"]}
+            )
+
+    def test_synthetic_tutor_example(self):
+        declaration = EXAMPLES / "synthetic-tutor.json"
+        files = EXAMPLES / "synthetic-tutor-inventory.txt"
+        expected = declaration.with_suffix(".md").read_text(encoding="utf-8")
+        yaml = expected.split("---\n", 2)[1]
+        for mode, output in [("check", ""), ("yaml", yaml), ("markdown", expected)]:
+            result = self.cli(declaration, files, "--format", mode)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, output.encode())
+            self.assertEqual(result.stderr, b"")
+        card = validate(declaration, files.read_text(encoding="utf-8").splitlines())
+        self.assertEqual(
+            [entry["split"] for entry in card["splits"]], ["train", "validation"]
+        )

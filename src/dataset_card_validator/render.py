@@ -24,16 +24,13 @@ def metadata_yaml(card: dict) -> str:
     if not card["features"]:
         return ""
     config = json.dumps(card["config_name"])
-    paths = card["data_files"]
-    pattern = paths[0] if len(paths) == 1 else paths
-    lines = [
-        "configs:",
-        f"  - config_name: {config}",
-        "    data_files:",
-        f"      - split: {json.dumps(card['split'])}",
-        f"        path: {json.dumps(pattern)}",
-        "dataset_info:",
-    ]
+    lines = ["configs:", f"  - config_name: {config}", "    data_files:"]
+    for entry in card["splits"]:
+        paths = entry["data_files"]
+        pattern = paths[0] if len(paths) == 1 else paths
+        lines.append(f"      - split: {json.dumps(entry['split'])}")
+        lines.append(f"        path: {json.dumps(pattern)}")
+    lines.append("dataset_info:")
     if card["config_name"] == "default":
         lines.append("  features:")
         indent = 4
@@ -67,17 +64,20 @@ def _rows(fields, prefix=""):
             yield from _rows(value, path + ("[]." if kind == "list" else "."))
 
 
-def _refs(numbers):
-    return ", ".join(f"#{n}" for n in numbers)
+def _refs(numbers, issues_url):
+    if issues_url is None:
+        return ", ".join(f"#{n}" for n in numbers)
+    return ", ".join(f"[#{n}]({issues_url}/{n})" for n in numbers)
 
 
 def markdown(card: dict) -> str:
     """Render the full card, omitting front matter for disclosure-only declarations."""
     yaml = metadata_yaml(card)
+    issues_url = card["issues_url"]
     lines = ["---", yaml.rstrip(), "---", ""] if yaml else []
     lines.extend(["# " + card["dataset"], "", _inline(card["note"])])
     if card["issues"]:
-        lines.extend(["", "Tracking issues: " + _refs(card["issues"])])
+        lines.extend(["", "Tracking issues: " + _refs(card["issues"], issues_url)])
     if card["features"]:
         lines.extend(
             [
@@ -96,5 +96,5 @@ def markdown(card: dict) -> str:
             if item["ids"]:
                 lines.append("  - IDs: " + ", ".join(map(_inline, item["ids"])))
             if item["issues"]:
-                lines.append("  - Issues: " + _refs(item["issues"]))
+                lines.append("  - Issues: " + _refs(item["issues"], issues_url))
     return "\n".join(lines) + "\n"

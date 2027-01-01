@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "dataset": "synthetic-tutor",
+  "profile": "portable",
+  "issues_url": "https://github.com/rmems/synthetic-tutor/issues",
+  "note": "Original example of the Synthetic Tutor export row: chat messages plus provenance, split into separate train and validation files.",
+  "issues": [
+    8
+  ],
+  "config_name": "default",
+  "splits": {
+    "train": "datasets/derivatives-pilot/train.jsonl",
+    "validation": "datasets/derivatives-pilot/validation.jsonl"
+  },
+  "features": [
+    {
+      "name": "row_id",
+      "dtype": "string"
+    },
+    {
+      "name": "row_type",
+      "dtype": "string",
+      "note": "correction or confirmation"
+    },
+    {
+      "name": "topic",
+      "dtype": "string"
+    },
+    {
+      "name": "split",
+      "dtype": "string"
+    },
+    {
+      "name": "messages",
+      "list": [
+        {
+          "name": "role",
+          "dtype": "string",
+          "note": "system, user or assistant"
+        },
+        {
+          "name": "content",
+          "dtype": "string"
+        }
+      ]
+    },
+    {
+      "name": "provenance",
+      "struct": [
+        {
+          "name": "problem_id",
+          "dtype": "string"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "note": "hand_written or generated"
+        },
+        {
+          "name": "row_generator",
+          "optional": true,
+          "note": "Generator that produced the row; null for hand_written rows",
+          "struct": [
+            {
+              "name": "name",
+              "dtype": "string"
+            },
+            {
+              "name": "version",
+              "dtype": "int64"
+            }
+          ]
+        },
+        {
+          "name": "problem_generator",
+          "optional": true,
+          "note": "Generator that produced the grounding problem, when matched",
+          "struct": [
+            {
+              "name": "name",
+              "dtype": "string"
+            },
+            {
+              "name": "version",
+              "dtype": "int64"
+            }
+          ]
+        },
+        {
+          "name": "seed",
+          "dtype": "int64",
+          "optional": true,
+          "note": "Problem generator seed when a verified problem matched"
+        },
+        {
+          "name": "parameters",
+          "dtype": "json",
+          "optional": true,
+          "note": "Structured problem parameters; shape varies by generator"
+        },
+        {
+          "name": "taxonomy_id",
+          "dtype": "string",
+          "note": "Primary misconception ID, or none for confirmation rows"
+        },
+        {
+          "name": "teacher_id",
+          "dtype": "string",
+          "note": "Teacher model ID, or none when no teacher contributed"
+        },
+        {
+          "name": "rights_entry",
+          "dtype": "string",
+          "note": "Rights registry entry, or none when no teacher contributed"
+        },
+        {
+          "name": "teacher_source",
+          "dtype": "json",
+          "optional": true,
+          "note": "Channel, model and artifact evidence when a teacher contributed"
+        },
+        {
+          "name": "verification",
+          "struct": [
+            {
+              "name": "method",
+              "dtype": "string"
+            },
+            {
+              "name": "verifier",
+              "dtype": "string"
+            },
+            {
+              "name": "verifier_version",
+              "dtype": "string",
+              "optional": true
+            },
+            {
+              "name": "result",
+              "dtype": "string"
+            }
+          ]
+        },
+        {
+          "name": "qa_status",
+          "dtype": "string",
+          "note": "unreviewed, sampled_and_passed or human_reviewed"
+        }
+      ]
+    }
+  ],
+  "disclosures": [
+    "Schema example only; no Synthetic Tutor rows are included in this repository."
+  ]
+}
