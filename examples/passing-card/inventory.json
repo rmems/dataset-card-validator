@@ -1,0 +1,41 @@
+{
+  "dataset": "tutor-dialogues",
+  "files": [
+    {
+      "fields": {
+        "id": "string",
+        "messages": "list<struct>",
+        "messages[]": "struct",
+        "messages[].content": "string",
+        "messages[].role": "string",
+        "prompt": "string",
+        "provenance": "struct",
+        "provenance.license": "string",
+        "provenance.source": "string",
+        "tags": "list<string>",
+        "tags[]": "string"
+      },
+      "path": "data/raw/train-r01.jsonl",
+      "records": 1,
+      "split": "train"
+    },
+    {
+      "fields": {
+        "id": "string",
+        "messages": "list<struct>",
+        "messages[]": "struct",
+        "messages[].content": "string",
+        "messages[].role": "string",
+        "prompt": "string",
+        "provenance": "struct",
+        "provenance.license": "string",
+        "provenance.seed": "int",
+        "provenance.source": "string"
+      },
+      "path": "data/raw/train-r02.jsonl",
+      "records": 1,
+      "split": "train"
+    }
+  ],
+  "version": 1
+}
