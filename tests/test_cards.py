@@ -283,10 +283,19 @@ class Cards(unittest.TestCase):
         )
 
     def test_issue_links(self):
+        for good in [
+            "https://github.com/rmems/synthetic-tutor/issues",
+            "https://example.invalid:8443/tracker/issues",
+            "https://example.invalid/a%20b/issues",
+        ]:
+            with self.subTest(good=good):
+                self.assertEqual(self.check(issues_url=good)["issues_url"], good)
         for bad in [
             "http://example.invalid/issues",
             "https://example.invalid/issues/",
             "https://example.invalid/issues?x=1",
+            "https://example.invalid/issues#frag",
+            "https://",
             "javascript:alert(1)",
             None,
             4,
@@ -343,17 +352,15 @@ class Cards(unittest.TestCase):
                 splits={"train": "datasets/pilot/train.jsonl"},
                 data_files="datasets/pilot/validation.jsonl",
             )
-        for bad in [
-            {},
-            {"all": "datasets/pilot/train.jsonl"},
-            {"Validation": "datasets/pilot/train.jsonl"},
-            {"valid ation": "datasets/pilot/train.jsonl"},
-        ]:
-            with (
-                self.subTest(splits=bad),
-                self.assertRaisesRegex(CardError, r"\$\.splits"),
-            ):
-                self.check(profile="portable", splits=bad)
+        with self.assertRaisesRegex(CardError, r"\$\.splits: expected"):
+            self.check(profile="portable", splits={})
+        for name in ["all", "Validation", "valid ation"]:
+            with self.subTest(name=name), self.assertRaises(CardError) as error:
+                self.check(
+                    profile="portable",
+                    splits={name: "datasets/pilot/train.jsonl"},
+                )
+            self.assertIn(f"$.splits.{name}", str(error.exception))
         with self.assertRaisesRegex(CardError, "duplicate pattern"):
             self.check(
                 profile="portable",

@@ -78,6 +78,8 @@ such as `data/raw/batch-01.jsonl` or
 `datasets/derivatives-pilot/train.jsonl`. The inventory is authoritative. The
 checker reads only these two inputs and never opens shards or publishes anything.
 
+Coverage runs when features are declared:
+
 - Every declared pattern must match at least one inventory line. A missing file
   means a declared pattern matched no inventory line.
 - Every inventory line must match at least one pattern, so a new shard cannot be
@@ -98,9 +100,11 @@ read-only: they read one declaration and one inventory and render to stdout.
 Compare the result with the checked-in expected card without writing files:
 
 ```sh
-dataset-card-validator examples/night-shift.json examples/inventory.txt --format markdown | diff -u examples/night-shift.md -
-dataset-card-validator examples/synthetic-tutor.json examples/synthetic-tutor-inventory.txt --format markdown | diff -u examples/synthetic-tutor.md -
+.venv/bin/dataset-card-validator examples/night-shift.json examples/inventory.txt --format markdown | diff -u examples/night-shift.md -
+.venv/bin/dataset-card-validator examples/synthetic-tutor.json examples/synthetic-tutor-inventory.txt --format markdown | diff -u examples/synthetic-tutor.md -
 ```
+
+On Windows use `.venv/Scripts/` in place of `.venv/bin/`.
 
 - `examples/night-shift.json` uses the Factory compatibility profile: one
   `train` split over `data/raw/batch-*.jsonl`.

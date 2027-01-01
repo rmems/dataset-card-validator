@@ -36,7 +36,7 @@ PROFILES = {
     },
 }
 SEGMENT_RE = re.compile(r"[A-Za-z0-9_*?.-]+")
-ISSUES_URL_RE = re.compile(r"https://[A-Za-z0-9][A-Za-z0-9.-]*(?:/[A-Za-z0-9._~-]+)*")
+ISSUES_URL_RE = re.compile(r"https://[^\s/?#]+(?:/[^\s?#]*[^\s/?#])?")
 
 
 class CardError(ValueError):
@@ -181,7 +181,7 @@ def _splits(raw, profile, seen):
     labels = []
     for name, raw_patterns in raw.items():
         at = f"$.splits.{name}"
-        _split_name(name, "$.splits")
+        _split_name(name, at)
         patterns = _patterns(raw_patterns, at, profile["root"], seen)
         splits.append({"split": name, "data_files": patterns})
         labels.append([f"{at}[{i}]" for i in range(len(patterns))])
